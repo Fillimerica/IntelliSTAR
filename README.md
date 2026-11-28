@@ -45,6 +45,8 @@ This project was requested by my son Matthew, and is dedicated to him. May his l
 
 #### Release Summary
 
+Version 2.2.1 - Enhanced looping to expose looping functionality in the UI and added loop=nnn to the url line as well. Looping can now be configured with a delay time in seconds between sucessive runs.
+
 Version 2.2.0 - Formal release of the US NWS weather provider interface. The principal benefit of using the NWS interface over the Open-Meteo interface for US locations is that the NWS API uses real-time nearest station observation data for the current conditions. 
 - Also major revisions to the mainscript scheduler and the UI elements to FINALLY implement proper looping.
 

@@ -37,6 +37,8 @@ Most modern browsers on most modern systems can operate the IntelliSTAR emulator
         >_If this option is left unchecked on an Apple mobile device and narration and backgroud music are both enabled, the music and narration will both be played at full volume making the narration difficult to hear._
     + **"Master Volume"**\
     This option can be used to decrease the sound volume for the music and narration. The browser default volume is 1.0.
+    + **"Enable Looping"**\
+    If this option is checked, the entire Local on the 8's presentation will repeat after a pause inbetween runs. The pause time can be configured in seconds.
         #### Voice Options
 
     + **"Enable voice narrations"**\
@@ -62,7 +64,7 @@ Most modern browsers on most modern systems can operate the IntelliSTAR emulator
 1. After the location has been specified and any options set as described above, press the **"Run"** button to start the Local on the 8's presentation.
 
 #### Shortuts
-+ In UI mode (with only the base url entered in the address bar), simply type the desired 5-digit US zip code or 4 character airport ICAO code and then press the ENTER key. The emulator will obtain the current weather data for the location specified and start the Local on the 8's presentation.
++ In UI mode (with only the base url entered in the address bar), simply type the desired 5-digit US zip code, 4 character airport ICAO code or worldwide location identifier and then press the ENTER key. The emulator will obtain the current weather data for the location specified and start the Local on the 8's presentation.
 
 + **Direct Operation Mode**\
     Appending:
@@ -80,7 +82,17 @@ Most modern browsers on most modern systems can operate the IntelliSTAR emulator
     ?airport=cccc
     (where cccc is a 4 character airport ICAO code)
     ```
-    to the end of the base url will bypass the UI dialog and start the Local on the 8's presentation for the specified zip or airport code.
+    to the end of the base url will bypass the UI dialog and start the Local on the 8's presentation for the specified location, zip or airport.\
+
+    In addition, the following optional parameters change the operational behavior of the presentation:\
+
+    Changing the units of measure:
+    ```
+    ?units=e or m or h
+    (where e=english/imperial, m=metric, h=hybrid UK units of measure)
+    ```
+
+
 
     #### For example
     US Zip Code:
@@ -99,7 +111,15 @@ Most modern browsers on most modern systems can operate the IntelliSTAR emulator
     m=Metric [degrees Celsius, kilometers per hour]
     h=UK/hybrid [degrees Celsius, miles per hour]
     ```
-    after the airport or zip parameter will temporarily set the units displayed. This is useful when a location should be depicted using the local units.
+    after the location, airport or zip parameter will temporarily set the units displayed. This is useful when a location should be depicted using the local units.
+
+    Appending:
+    ```
+    &loop=nnnn
+    (where nnnn is a time delay between presentation loops in seconds. 
+    0=disables looping)
+    ```
+    after the location, airport or zip parameter will enable or disable automatic looping.
 
 
 #### Troubleshooting Voice Narration at the Client

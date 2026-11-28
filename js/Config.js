@@ -23,7 +23,7 @@ window.CONFIG = {
   countryCode: 'US', // Supported in TWC API (for postal key)
   units: 'e', // Supported in TWC API (e = English (imperial), m = Metric, h = Hybrid (UK)),
   unitField: 'imperial', // Supported in TWC API. This field will be filled in automatically. (imperial = e, metric = m, uk_hybrid = h)
-  loop: false,
+  loop: 0,
   alertsEnabled: true,
   voiceEnabled: true,
   voiceURL: "",
@@ -41,6 +41,16 @@ window.CONFIG = {
   conditionsKeywords: "rain|fog|drizzle|mist|showers|snow|thunder",  
  
   run: () => {
+
+    // Deconstruct loop selection and timing elements.
+    const loopEnabled=getElement('loopingEnabled').checked;
+    const loopVal = getElement('loopVal').value;
+    if (loopEnabled) {
+      CONFIG.loop=Number(getElement('loopVal').value);
+    } else {
+      CONFIG.loop=0;
+    }
+
     // New unified variable for location (works for all types of entry)
     locForecast = getElement('usertext').value.trim(); 
 
@@ -84,8 +94,16 @@ window.CONFIG = {
     let optYN,optBool,selElement;
 
     // Read persistent loop status
-    optYN = localStorage.getItem('loop');
-    if(optYN === "n") {CONFIG.loop=false} else {CONFIG.loop=true};
+    const loopVal = Number(localStorage.getItem('loopVal'));
+    if (loopVal==0) {
+      // Looping is currently disabled.
+      getElement('loopingEnabled').checked=false;
+    } else {
+      // Looping is currently enabled, value = delay.
+      getElement('loopingEnabled').checked=true;
+      getElement("loopVal").value=loopVal;
+    }
+    fn_loopingEnabled() // After setting the UI elements trigger the visibility.
 
     // zip or airport code or location.
     const usertext = localStorage.getItem('usertext');
@@ -150,6 +168,15 @@ window.CONFIG = {
   },
   save: () => {
     let optYN,optBool;
+
+    // Persistent loop status
+    optBool=getElement('loopingEnabled').checked;
+    const loopVal = getElement('loopVal').value;
+    if (optBool) {
+      localStorage.setItem('loopVal',loopVal);      
+    } else {
+      localStorage.setItem('loopVal',"0");      
+    }
 
     // zip or airport or location.
     const usertext = getElement('usertext').value;

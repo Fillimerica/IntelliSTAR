@@ -7,11 +7,16 @@
 	 place-content: center;
 	 padding-inline: var(--size-5);
 }
+
+.disabled-option {
+	color: #888;	
+}
+
  .voice-control-options:has(input:disabled) {
-	 color: #888;
+	color: #888;
 }
  .voice-selection-options:has(select:disabled) {
-	 color: #888;
+	color: #888;
 }
  .voice-control {
 	width:100%;
@@ -122,6 +127,19 @@
  input[type="text"]:focus {
 	 border: var(--border-size-2) solid var(--indigo-6);
 }
+
+input[type="number"] {
+	 border: var(--border-size-1) solid var(--indigo-4);
+	 border-radius: var(--radius-2);
+	 box-shadow: var(--shadow-1);
+	 font-family: var(--font-sans);
+	 outline: none;
+	 width: 8ch;
+}
+ input[type="number"]:focus {
+	 border: var(--border-size-2) solid var(--indigo-6);
+}
+
  dialog {
 	 display: grid;
 	 align-content: start;

@@ -3,7 +3,7 @@
 // for my son Matthew, who loves the weather on the 8's.
 
 // Handle application versioning.
-const webAppVersion = "2.2.0";
+const webAppVersion = "2.2.1";
 
 // import the InformationSetting functions.
 import {
@@ -115,14 +115,29 @@ async function MainStart() {
     twcLogoClick();
   });
 
-  if (!CONFIG.loop) {
-    // Only parse and show the UI if not looping.
+  // If internal looping is set, bypass the configuration and just run the sequence.
+  if (CONFIG.loop==0) {
+
     // TF 03/2026 Implement additional url parameters for controlling options.
     // Units 
     if (urlParams.has('units')) {
       const inputUnits=urlParams.get('units');
       document.querySelector('input[name="input-units"][value="' + inputUnits + '"]').checked = true;
+    } else if (urlParams.has('loop')) {
+      // 11/2026 Added loop parameter. Usage is loop=n 
+      // where n=0 disable looping, n>0 loop enabled with n second delay between runs.
+      const inputLoop=Number(urlParams.get('loop'));
+      if (inputLoop==0) {
+        // Disable looping.
+        getElement('loopingEnabled').checked=false;
+      } else {
+        // Looping is currently enabled, value = delay.
+        getElement('loopingEnabled').checked=true;
+        getElement("loopVal").value=inputLoop;
+      }
+      fn_loopingEnabled() // After setting the UI elements trigger the visibility.
     }
+
     //TF Implement feeding zip code on URL as ?zip=nnnnn or ?airport=aaaa and auto-starting.
     //TF 11/2026 New implementation now supports ?location=xxxx for all types of locations
     // and the old separations all feed the unified configuration parameter now.
@@ -136,12 +151,13 @@ async function MainStart() {
       getElement('usertext').value=urlParams.get('location');
       CONFIG.run();
     } else {
+      // Show the UI if not looping, or if the usertext/location field is blank.
       openSettingsDialog();
     }
   } else {
+    // If looping is enabled, just run the sequence.
     CONFIG.run();
   }
-
 }
 
 function preLoadMusic(){
@@ -817,15 +833,12 @@ function KbdListener(p_event) {
 
 function twcLogoClick() {
   const alertMessageShown = getElement('alert-message').classList.contains('shown');
-  if(alertMessageShown) return;
-  const loopStatus = localStorage.getItem('loop');
-  if(loopStatus == "y"){
-    localStorage.setItem('loop', 'n');
-    CONFIG.loop = false;
-  }
-  else{
-    localStorage.setItem('loop', 'y');
-    CONFIG.loop = true;
+  if (alertMessageShown) return;
+  // Toggle the CONFIG.loop variable.
+  if (CONFIG.loop==0) {
+    CONFIG.loop=Number(getElement('loopVal').value);
+  } else {
+    CONFIG.loop=0;
   }
   showLoopMessage();
 }
@@ -871,10 +884,9 @@ function showEndingPhrase(isShow=true) {
 // Final background animate out
 function clearEnd(){
   // If looping is enabled, the sequence will start again
-  if (CONFIG.loop) {  
+  if (CONFIG.loop>0) {  
     showEndingPhrase(false);
-    //setTimeout(MainStart, 400)
-    setTimeout(reloadPage, 400)
+    setTimeout(reloadPage, (CONFIG.loop*1000))
   } else {
     getElement('background-image').classList.add("above-screen");
     getElement('content-container').classList.add("above-screen");
@@ -1124,7 +1136,7 @@ function calculateCrawlSpeed() {
 }
 
 function showLoopMessage(){
-  var loopStatus = ((CONFIG.loop) ? 'enabled' : 'disabled');
+  var loopStatus = ((CONFIG.loop>0) ? 'enabled' : 'disabled');
   alert("Looping " + loopStatus + ", click TWC logo to toggle");
 }
 

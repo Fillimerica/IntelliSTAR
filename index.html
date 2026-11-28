@@ -472,6 +472,18 @@
               <output id="volumeSliderNumeric">1.0</output>
             </span>
             <label>Max</label>
+          <section class="labelled-inputloop">
+            <input type="checkbox" id="loopingEnabled" onclick="fn_loopingEnabled()">
+            <label for="loopingEnabled" title="Enable presentation looping."
+            >Enable Looping</label>
+            <span id="loopVal-group" class="disabled-option">
+              <label for="loopVal" title="Set the delay in seconds for automatic re-runs."
+              >  --  Delay:</label>
+              <input id="loopVal" name="loopVal" type="number" max="9999" min="1" disabled>
+              <label for="loopVal" title="Set the delay in seconds for automatc re-runs."
+              >sec. </label>
+            </span>
+          </section>
 
           </section>
           <hr style="background-color: #000000; width: 90%;margin: auto;">
@@ -557,6 +569,23 @@
       document.getElementById("myDialog").close();
       CONFIG.run();
     }
+
+    // This code controls the disabled/enabled status of the children of the 
+    // enable looping checkbox.
+    function fn_loopingEnabled() {
+      const cbLEChecked = document.getElementById('loopingEnabled').checked;
+
+      // For each of the children, change their disabled status.
+      if (cbLEChecked) {
+        document.getElementById("loopVal-group").classList.remove('disabled-option');
+        document.getElementById("loopVal").disabled=false;
+      } else {
+        document.getElementById("loopVal-group").classList.add('disabled-option');
+        document.getElementById("loopVal").disabled=true;
+      }
+    }
+
+
     // This code controls the disabled/enabled status of the children of the 
     // enable voice narration checkbox.
     function fn_voiceEnabled() {
