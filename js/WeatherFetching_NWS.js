@@ -15,7 +15,7 @@ var windSpeedUnit;
 var temperatureUnit;
 var precipitationUnit;
 var forecastURL;
-var nearestStationURL;
+var stationURLs;
 
 
 // NWS Weather API Base Url
@@ -232,70 +232,69 @@ async function fetchWeatherCurrent() {
   // NWS Query for Current Conditions (and a slight look-back for pressure to calculate a simple trend).
   // for the current conditions, all numeric values are in metric (temp,dew point,pressure,wind, visibility)
   const obsLimit=24;
+  const obsStations=2;
 
-  const rootData = await fetchAPIData(`${nearestStationURL}/observations?limit=${obsLimit}`);
+  const rootData=[];
+
+  rootData.push(await fetchAPIData(`${stationURLs[0]}/observations?limit=${obsLimit}`));
+  rootData.push(await fetchAPIData(`${stationURLs[1]}/observations?limit=${obsLimit}`));
 
   // CURRENT CONDITIONS 
   // Sometimes the reporting station doesn't report but the automated system logs an observation
   // nonetheless. If the temperature values are invalid, then try to obtain the last valid reporting period.
+  // This appears to be true for many parameters. Sometimes the nearest station doesn't have the capability
+  // to pull in specific key weather data. In the incomplete case try again with the next nearest station
   let currentData;
   let i;
 
-  for (i=0; i<obsLimit; i++) {
-    currentData=rootData.features[i].properties;
-    // Temperature, dew point, and humidity.
-    if (currentData.temperature.value != null) {
-      if (temperatureUnit=='fahrenheit') {
-        Weather.currentTemperature = Math.round(tempCtoF(currentData.temperature.value));
-        if (currentData.dewpoint.value != null) {
+  // Group 1: Temperature, dew point, and humidity.
+  // Define n/a defaults.
+  Weather.currentTemperature='n/a';
+  Weather.dewPoint='n/a';
+  Weather.humidity='n/a';
+  tempFor: for (let st=0; st<obsStations; st++) {
+    for (i=0; i<obsLimit; i++) {
+      // Try nearest station 1st.
+      currentData=rootData[st].features[i].properties;
+      if (currentData.temperature.value != null && currentData.dewpoint.value != null && currentData.relativeHumidity.value != null) {
+        if (temperatureUnit=='fahrenheit') {
+          Weather.currentTemperature = Math.round(tempCtoF(currentData.temperature.value));
           Weather.dewPoint = Math.round(tempCtoF(currentData.dewpoint.value));
         } else {
-          Weather.dewPoint='n/a';
-        }
-      } else {
-        Weather.currentTemperature = Math.round(currentData.temperature.value);
-        if (currentData.dewpoint.value != null) {
+          Weather.currentTemperature = Math.round(currentData.temperature.value);
           Weather.dewPoint = Math.round(tempCtoF(currentData.dewpoint.value));
-        } else {
-          Weather.dewPoint='n/a';
         }
-      }
-      if (currentData.relativeHumidity.value != null) {
         Weather.humidity = Math.round(currentData.relativeHumidity.value);
-      } else {
-        Weather.humidity='n/a';
-      }
-      // Feels like temperature if available.
-      if (currentData.windChill.value != null) {
-        if (temperatureUnit=='fahrenheit') {
-          Weather.feelsLike = Math.round(tempCtoF(currentData.windChill.value));
+        // Feels like temperature if available.
+        if (currentData.windChill.value != null) {
+          if (temperatureUnit=='fahrenheit') {
+            Weather.feelsLike = Math.round(tempCtoF(currentData.windChill.value));
+          } else {
+            Weather.feelsLike = Math.round(currentData.windChill.value);      
+          }
+        } else if (currentData.heatIndex.value != null) {
+          if (temperatureUnit=='fahrenheit') {
+            Weather.feelsLike = Math.round(tempCtoF(currentData.heatIndex.value));
+          } else {
+            Weather.feelsLike = Math.round(currentData.heatIndex.value);      
+          }
         } else {
-          Weather.feelsLike = Math.round(currentData.windChill.value);      
+          Weather.feelsLike = Weather.currentTemperature;
         }
-      } else if (currentData.heatIndex.value != null) {
-        if (temperatureUnit=='fahrenheit') {
-          Weather.feelsLike = Math.round(tempCtoF(currentData.heatIndex.value));
-        } else {
-          Weather.feelsLike = Math.round(currentData.heatIndex.value);      
-        }
-      } else {
-        Weather.feelsLike = Weather.currentTemperature;
+        break tempFor;
       }
-      break;
     }
-  }
-  // Condition where no data was returned in any of the forecast periods.
-  if (i==obsLimit) {
-    Weather.currentTemperature='n/a';
   }
 
   // Gets the weather code object for the code provided by the nws icon or short description.
   let currConditionObj;
 
-  for (i=0; i<obsLimit; i++) {
-    currentData=rootData.features[i].properties;
-    currConditionObj = getNWSCodeFromDesc(currentData.textDescription);
-    if (currConditionObj.code != 'xxx') {break;}
+  ccFor: for (let st=0; st<obsStations; st++) {
+    for (i=0; i<obsLimit; i++) {
+      currentData=rootData[st].features[i].properties;
+      currConditionObj = getNWSCodeFromDesc(currentData.textDescription);
+      if (currConditionObj.code != 'xxx') {break ccFor;}
+    }
   }
 
   // Determine whether to use the day or night text and icon codes based on the time of day.
@@ -312,71 +311,76 @@ async function fetchWeatherCurrent() {
   }
 
   // Winds
-  for (i=0; i<obsLimit; i++) {
-    currentData=rootData.features[i].properties;
-    if (currentData.windSpeed.value != null) {
-      if (windSpeedUnit=='mph') {
-        Weather.windSpeed = `${windNumToCardinal(currentData.windDirection.value)} ${Math.round(KMtoMiles(currentData.windSpeed.value))} ${windSpeedUnit}`;  
-        Weather.gusts = Math.round(KMtoMiles(currentData.windGust.value));
-      } else {
-        Weather.windSpeed = `${windNumToCardinal(currentData.windDirection.value)} ${Math.round(currentData.windSpeed.value)} ${windSpeedUnit}`;  
-        Weather.gusts = Math.round(KMtoMiles(currentData.windGust.value));
+  Weather.windSpeed='n/a';
+  Weather.gusts='n/a';
+  windsFor: for (let st=0; st<obsStations; st++) {
+    for (i=0; i<obsLimit; i++) {
+      currentData=rootData[st].features[i].properties;
+      if (currentData.windSpeed.value != null) {
+        if (windSpeedUnit=='mph') {
+          Weather.windSpeed = `${windNumToCardinal(currentData.windDirection.value)} ${Math.round(KMtoMiles(currentData.windSpeed.value))} ${windSpeedUnit}`;  
+          Weather.gusts = Math.round(KMtoMiles(currentData.windGust.value));
+        } else {
+          Weather.windSpeed = `${windNumToCardinal(currentData.windDirection.value)} ${Math.round(currentData.windSpeed.value)} ${windSpeedUnit}`;  
+          Weather.gusts = Math.round(KMtoMiles(currentData.windGust.value));
+        }
+        break windsFor;
       }
-      break;
     }
-  }
-  // Condition where no data was returned in any of the forecast periods.
-  if (i==obsLimit) {
-    Weather.windSpeed='n/a';
-    Weather.gusts='n/a';
   }
 
   // Visibility (comes in as meters)
-  for (i=0; i<obsLimit; i++) {
-    currentData=rootData.features[i].properties;
-    if (currentData.visibility.value != null) {
-      if (windSpeedUnit=='mph') {
-        // Converting from meters to miles
-        Weather.visibility = Math.round(KMtoMiles(currentData.visibility.value/1000));
-      } else {
-        // Converting from meters to kilometers
-        Weather.visibility = Math.round(currentData.visibility.value/1000);
+  Weather.visibility='n/a';
+  visibilityFor: for (let st=0; st<obsStations; st++) {
+    for (i=0; i<obsLimit; i++) {
+      currentData=rootData[st].features[i].properties;
+      if (currentData.visibility.value != null) {
+        if (windSpeedUnit=='mph') {
+          // Converting from meters to miles
+          Weather.visibility = Math.round(KMtoMiles(currentData.visibility.value/1000));
+        } else {
+          // Converting from meters to kilometers
+          Weather.visibility = Math.round(currentData.visibility.value/1000);
+        }
+        break visibilityFor;
       }
-      break;
     }
-
-  } 
-  if (i==obsLimit) {
-    Weather.visibility='n/a';
   }
 
   // Barometric pressure from current, trend from 3 hours prior to current.
   // For station observations, there may be sea level pressure or current elevation pressure.
   // Values are in Pascals. Convert to InHg if temperatureUnit=='fahrenheit', otherwise convert to hPa.
+  Weather.pressure='n/a';
+  Weather.pressureTrend='';
+
   let curBaroPressure=0;
   let histBaroPressure=0;
-  for (i=0; i<obsLimit; i++) {
-    currentData=rootData.features[i].properties;
-    if (currentData.seaLevelPressure.value != null) {
-      curBaroPressure=currentData.seaLevelPressure.value/100;
-      break;
-    } else if (currentData.barometricPressure.value != null) {
-      curBaroPressure=currentData.barometricPressure.value/100;
-      break;
-    }
-  }
-  // If there is a valid current barometric pressure, try to find a corresponding value from an earlier period.
-  if (curBaroPressure>0) {
-    for (let j=obsLimit; j>i; j--) {
-      // Look backwards from the earliest period back towards the current valid observation.
-      currentData=rootData.features[j-1].properties;
+  pressureFor: for (let st=0; st<obsStations; st++) {
+    for (i=0; i<obsLimit; i++) {
+      currentData=rootData[st].features[i].properties;
       if (currentData.seaLevelPressure.value != null) {
-        histBaroPressure=currentData.seaLevelPressure.value/100;
+        curBaroPressure=currentData.seaLevelPressure.value/100;
         break;
       } else if (currentData.barometricPressure.value != null) {
-        histBaroPressure=currentData.barometricPressure.value/100;
+        curBaroPressure=currentData.barometricPressure.value/100;
         break;
       }
+    }
+    // If there is a valid current barometric pressure, try to find a corresponding value 
+    // from an earlier period within the same observation station.
+    if (curBaroPressure>0) {
+      for (let j=obsLimit; j>i; j--) {
+        // Look backwards from the earliest period back towards the current valid observation.
+        currentData=rootData[st].features[j-1].properties;
+        if (currentData.seaLevelPressure.value != null) {
+          histBaroPressure=currentData.seaLevelPressure.value/100;
+          break;
+        } else if (currentData.barometricPressure.value != null) {
+          histBaroPressure=currentData.barometricPressure.value/100;
+          break;
+        }
+      }
+      if (histBaroPressure>0) {break pressureFor;}
     }
   }
   if (curBaroPressure>0) {
@@ -386,17 +390,16 @@ async function fetchWeatherCurrent() {
       Weather.pressure = Math.round(curBaroPressure*100)/100; // Round to 2 decimal places.
     }
 
-    const pressDelta = (curBaroPressure-histBaroPressure);
-    if (pressDelta>1.5) {
-      Weather.pressureTrend = ' ▲';
-    } else if (pressDelta<-1.5) {
-      Weather.pressureTrend = ' ▼';
-    } else {
-      Weather.pressureTrend = '';
+    if (histBaroPressure>0) {
+      const pressDelta = (curBaroPressure-histBaroPressure);
+      if (pressDelta>1.5) {
+        Weather.pressureTrend = ' ▲';
+      } else if (pressDelta<-1.5) {
+        Weather.pressureTrend = ' ▼';
+      } else {
+        Weather.pressureTrend = '';
+      }
     }
-  } else {
-    Weather.pressure='n/a';
-    Weather.pressureTrend='';
   }
 }
 
@@ -542,12 +545,12 @@ export async function getWeatherNWS(p_lat,p_long){
   longitude=p_long.toFixed(4);
 
   // NWS requires multiple configuration queries to get the forecastURL
-  // and the nearest reporting station for current conditions.
+  // and the reporting stations for current conditions.
   const respData = await fetchAPIData(`${urlBase}/points/${latitude},${longitude}`);
   const obsStationURL = respData.properties.observationStations;
   const respData2 = await fetchAPIData(obsStationURL);
   forecastURL = respData.properties.forecast;
-  nearestStationURL = respData2.observationStations[0];
+  stationURLs = respData2.observationStations;
 
   // Units configuration
   switch (CONFIG.units) {
