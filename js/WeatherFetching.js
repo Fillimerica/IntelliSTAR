@@ -54,8 +54,17 @@ export async function fetchCurrentWeather(){
   var allDataReceived=true;
 
   // Obtain the latitude & longitude of the location provided.
-  const url = locationProvider + locForecast;
+  let url='';
+  // TF 11/2026 Some US zip codes were resolving to international cities. Need to add ,US suffix
+  // to force zip codes to resolve as US cities.
+  const zipCodeRegex=/^\d{5}(?:-\d{4})?$/;
+  if (zipCodeRegex.test(locForecast)) {
+    url = locationProvider + locForecast + ",US";
+  } else {
+    url = locationProvider + locForecast;
+  }
 
+  
   // Call the open-meteo geocoding Server
   const response = await fetch(url, {
     method: 'GET'
