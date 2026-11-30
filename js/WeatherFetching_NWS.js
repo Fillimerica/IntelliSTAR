@@ -13,14 +13,12 @@ var latitude;
 // Module level units. Configured in getWeatherNWS
 var windSpeedUnit;
 var temperatureUnit;
-var precipitationUnit;
 var forecastURL;
 var stationURLs;
 
 
 // NWS Weather API Base Url
 const urlBase='https://api.weather.gov';
-
 
 // NWS Icon Code Table
 // Each line represents a single code and is pipe separated values. Columns/Object Properties:
@@ -192,6 +190,11 @@ async function fetchNWSAlerts(){
   Weather.alertsActive = 0 ;
   // Only fetch alerts if the global setting allows, 
   if(CONFIG.alertsEnabled) {
+    if (CONFIG.countryCode != 'US') {
+      // NWS Fetches outside US coordinate throw an error 400, so don't bother requesting alerts.
+      await WFMessage('Alerts are unavailable for non-US locations<br>with the configured weather data provider<br>No alerts will be shown.',5000);
+      return;
+    }
     const data=await fetchAPIData(`${urlBase}/alerts/active?point=${latitude},${longitude}`);
     if (data.features !== undefined) {
       for(var i = 0; i < data.features.length; i++) {
@@ -558,21 +561,18 @@ export async function getWeatherNWS(p_lat,p_long){
       // US English / Imperial
       windSpeedUnit=`mph`;
       temperatureUnit=`fahrenheit`;
-      precipitationUnit=`inch`;
       break;
     }
     case 'm': {
       // Metric km/h, Celsius, mm
       windSpeedUnit=`km/h`;
       temperatureUnit=`celsius`;
-      precipitationUnit=`millimeter`;
       break;
     }
     case 'h': {
       // UK mph, Celsius, mm
       windSpeedUnit=`mph`;
       temperatureUnit=`celsius`;
-      precipitationUnit=`millimeter`;
       break;
     }
   }

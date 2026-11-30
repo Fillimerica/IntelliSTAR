@@ -546,6 +546,16 @@
         });
     }
 
+    async function WFMessage(msgText,msgDelay=0) {
+      // This specialized display function is used by WeatherFetching and the
+      // weather provider modules to display important messages to the user
+      // while the weather data is being retrieved.
+      const eText= getElement("weatherfetch-text").innerHTML+`<br\><br\> <span style="color: #991616;">${msgText}</span>`;
+      getElement("weatherfetch-text").innerHTML = eText;
+      const delay = ms => new Promise(res => setTimeout(res, ms));
+      await delay(msgDelay);
+    }
+
     async function MsgBox(errortitle,errortext,okAction = () =>{}) {
       const dialog = document.getElementById('errorDialog');
       dialog.querySelector('#errorTitle').innerHTML=errortitle;

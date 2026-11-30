@@ -16,7 +16,8 @@ var temperatureUnit;
 var precipitationUnit;
 
 // Open-Meteo Weather API Base Url
-const urlBase='https://api.open-meteo.com/v1/forecast'
+const urlBase='https://api.open-meteo.com/v1/forecast';
+const urlBaseNWS='https://api.weather.gov';
 
 // WMO Code Table
 // Each line represents a single code and is pipe separated values. Columns/Object Properties:
@@ -184,6 +185,21 @@ function buildNarrative(forecastData,perIdx,fType) {
   return fullNarr;
 }
 
+async function fetchAPIData(urlStr) {
+  // This function fetches the data from the API and
+  // performs simple error checking before returning the result.
+
+  const response = await fetch(urlStr);
+
+  if (response.status !== 200) {
+    console.log(`HTTP error! Status: ${response.status} from call to url: ${urlStr}`);
+    throw new Error(`HTTP error! Status: ${response.status} from call to url: ${urlStr}`);
+  }
+  const rootData = await response.json();
+
+  return rootData;
+}
+
 // Historically, the original TWC based WeatherFetching.js used the US National Weather Service
 // query to support US only Weather Watches and Warnings. Non-US alerts were ignored.
 // Since open-meteo does not provide alerts, the default is to attempt to get them from
@@ -198,7 +214,12 @@ async function fetchNWSAlerts(){
   Weather.alertsActive = 0 ;
   // Only fetch alerts if the global setting allows, 
   if(CONFIG.alertsEnabled) {
-    const data=await fetchAPIData(`${urlBase}/alerts/active?point=${latitude},${longitude}`);
+    if (CONFIG.countryCode != 'US') {
+      // NWS Fetches outside US coordinate throw an error 400, so don't bother requesting alerts.
+      await WFMessage('Alerts are unavailable for non-US locations<br>with the configured weather data provider<br>No alerts will be shown.',5000);
+      return;
+    }
+    const data=await fetchAPIData(`${urlBaseNWS}/alerts/active?point=${latitude},${longitude}`);
     if (data.features !== undefined) {
       for(var i = 0; i < data.features.length; i++) {
         alertText=AlertFormat("<b>"+data.features[i].properties.event + "</b><br>" + data.features[i].properties.description).replace(/\n/g," ");
@@ -250,16 +271,7 @@ async function fetchWeatherCurrent() {
     past_hours: 6
   });
 
-  const response = await fetch(`${urlBase}?${queryParams.toString()}`,
-    { method: 'GET'}
-  );
-
-  if (response.status !== 200) {
-    console.log(`HTTP error! Status: ${response.status}`);
-    throw new Error(`HTTP error! Status: ${response.status}`);
-  }
-
-  const rootData = await response.json();
+  const rootData = await fetchAPIData(`${urlBase}?${queryParams.toString()}`);
 
   // CURRENT CONDITIONS 
   const currentData = rootData['current'];
@@ -326,15 +338,7 @@ async function fetchWeatherForecast() {
     end_date: eDate
   });
 
-  const response = await fetch(`${urlBase}?${queryParams.toString()}`,
-    { method: 'GET'}
-  );
-
-  if (response.status !== 200) {
-    console.log(`HTTP error! Status: ${response.status}`);
-    throw new Error(`HTTP error! Status: ${response.status}`);
-  }
-  const rootData = await response.json();
+  const rootData = await fetchAPIData(`${urlBase}?${queryParams.toString()}`);
 
   // 2-Day Forecast 6-hour blocks starting at midnight.
   const forecastData = rootData['hourly'];
