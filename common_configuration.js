@@ -56,15 +56,15 @@ forecast: {
     // Note: The embedded API key no longer works and has been removed. 
     //
     // "nws" (no API key, US ONLY, DEFAULT for US locations only)
-    // is the National Weather Service in the US and provides free weather data for the US only. This interface is
-    // currently under construction.
+    // is the National Weather Service in the US and provides free weather data for the US only.
     //
-    // "xweather" (needs API key, limited "free" requests per month, still under development)
+    // "xweather" (needs API key, limited "free" requests per month)
     // is a private commercial provider that offers narrative forecasts as well as current conditions and alerts.
     // works worldwide but there is a limit of about 200 requests per month which makes it unsuitable for general
     // public access. However, users who host their own site may elect to use this option, especially if 
     // the twc/IBM option becomes unavailable.
-    ProviderWW: "openmeteo",
+    // API key note: provide a single string with the client_id and client_secret separated by an underscore (_)
+    ProviderWW: "xweather",
     APIKeyWW: "", // only if needed by the selected provider. See instructions.
     ProviderUS: "nws",
     APIKeyUS: "", // only if needed by the selected provider. See instructions.

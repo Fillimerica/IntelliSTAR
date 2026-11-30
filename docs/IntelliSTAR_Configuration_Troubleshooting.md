@@ -16,7 +16,50 @@ It consists of the following sections:
 + crawlText: This is the text string displayed and horizontally scrolled along the bottom of the weather information box during the presentation. If an alert is active (and has not been disabled), then the alert text will be shown instead. This text is not narrated.
 <img title="" src="./IntelliSTAR_Client_Crawl.png" alt="IntelliSTAR_Running" width="600">
 
-+ twcAPIKey: This is the API key for accessing the weather data. Only change this if the existing key is no longer valid.
+
+#### Forecast
+
+The original Local on the 8's emulation had one weather data provider. Weather data was provided to the system from The Weather Corporation API, which is now a part of IBM. Interestingly, alerts were sourced from the US National Weather Service rather than TWC and only worked for US locations.
+
+The current conditions, daily condition narrations and 7-day outlook were derived from data sourced from the TWC API. Historically, API keys were leaked and then copied into the source code. This implementation changes that.
+
+* Wherever possible data is sourced from providers such as the National Weather Service in the US that don't require keys at all.
+* In situations where that is not possible, a placeholder is provided for API keys.
+    * In order to support the static deployment on github.io, a serverless proxy is used which avoids exposing API keys.
+
+##### Configuring the Weather Data Provider
++ ProviderWW & ProviderUS: This is the text code for the desired weather data provider, the suffix US is for US locations and WW is for non-US locations.
+    + ProviderUS is used for all zip codes, for all airports that start with the letter K, and for locations that fall within the US.
+    + ProviderWW is used for all airports that do not start with the letter K and for locations that fall outside the US.
+
+Refer to the configuration file for the currently supported providers.
+
++ APIKeyWW & APIKeyUS: This is the API key for accessing the weather data from certain providers. If a key is required it will be noted in the provider synopsis.
+
+##### Supported weather data providers:
+1. "openmeteo" 
+    + (no API key, works well internationally, currently the DEFAULT for non-US locations)\
+    This is a private commercial provider that has a generous policy of providing access to basic forecast data for most of the western world with no API key required. The principal downside is that the data is fully automated and is not augmented with live sensor readings nor manual adjustment by a meteorologist like some of the other commercial services provide. Therefore the current conditions are based on a forecast model rather than an actual observations.\
+    Alerts are provided for the US only and come from the NWS rather than open-meteo.
+
+1. "twc" 
+    
+    + (needs API key, works well internationally)\
+    This is the original provider for worldwide forecasts. A private key is required for access.\
+    Even though forecast data came from api.weather.com, which is The Weather Corporation/IBM, the alerts were sourced from api.weather.gov, which is the National Weather Service in the United States. As a consequence, alerts never worked outside the US.\
+    However in November 2026 the TWC interface was completely re-written to use the v3 API and the weather data request (including alerts) was consolidated. Therefore alerts are now provided worldwide from this provider.\
+    Note: The embedded API key no longer works and has been removed.
+
+1. "nws" 
+    + (no API key, US ONLY, DEFAULT for US locations only)\
+    This is the National Weather Service in the US and provides free weather data (current, forecast conditions, and alerts) for the US only.
+
+1. "xweather" 
+    + (needs API key, limited "free" requests per month)\
+    This a private commercial provider that offers current and forecast conditions, as well as worldwide alerts.
+    Data is provided worldwide but there is a finite limit of about 5000 weather runs per month under the free tier, so it is not unlimited. An API key is required, and can be obtained by establishing an account at www.xweather.com.\
+    API key note: This provider issues the API key in two parts, a client_id which is fixed to the account, and a client_secret which is issued in the API keys area. When using this provider, combine the two keys into a single string with the client_id and client_secret separated by an underscore (_)
+
 
 #### Radar
 

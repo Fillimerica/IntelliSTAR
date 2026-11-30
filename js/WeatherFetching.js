@@ -11,6 +11,7 @@ import {globalConfig} from '../common_configuration.js';
 import { getWeatherTWC } from "./WeatherFetching_TWC.js";
 import { getWeatherOpenMeteo } from "./WeatherFetching_OpenMeteo.js";
 import { getWeatherNWS } from "./WeatherFetching_NWS.js";
+import { getWeatherXWeather } from "./WeatherFetching_XWeather.js";
 
 // Radar Providers
 // Custom Radar Handler RainView.
@@ -75,8 +76,7 @@ export async function fetchCurrentWeather(){
   if (!("results" in locJSON)) {
     // Open-Meteo could not find the location that was entered. 
     // Notify user on-screen and return.
-    const eText= getElement("weatherfetch-text").innerHTML + `<br\><br\> <span style="color: #991616;">ERROR! Location can not be found.<br\>Playback halted.</span>`;
-    getElement("weatherfetch-text").innerHTML = eText;
+    await WFMessage(`ERROR! Location can not be found.<br\>Playback halted.`,0);
     return false;
   }
 
@@ -86,10 +86,10 @@ export async function fetchCurrentWeather(){
   cityName=locJSON.results[0].name;
   Weather.timeZone=locJSON.results[0].timezone;
 
-  const countryCode=locJSON.results[0].country_code;
+  CONFIG.countryCode=locJSON.results[0].country_code;
 
   // If the result is valid set the weather and radar data providers.
-  if(countryCode==="US") {
+  if(CONFIG.countryCode==="US") {
     // ICAO code starts with K, set US Radar Provider
     CONFIG.radarSource = globalConfig.radar.ProviderUS;
     CONFIG.radarAPIKey = globalConfig.radar.APIKeyUS;
@@ -115,7 +115,7 @@ export async function fetchCurrentWeather(){
       allDataReceived=await getWeatherNWS(latitude,longitude);
       break;
     case "xweather":
-      allDataReceived=await getWeather(latitude,longitude);
+      allDataReceived=await getWeatherXWeather(latitude,longitude);
       break;
     default:
       console.log("Unknown forecast provider. No forecast data retrieved. forecastSource=",CONFIG.forecastSource);

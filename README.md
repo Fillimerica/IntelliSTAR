@@ -8,9 +8,11 @@ Original fork from: [GitHub - qconrad/intellistar-emulator: A web application th
 
 + Configurable weather forecast providers
 
+  - XWeather (requires API key, free tier is adequate for private use) provides worldwide conditions, forecasts and alerts. API key requires registration but does not require payment. As of November 2026 the free tier allows approximately 5000 Local on the 8's runs per month.
+
   - US NWS (free USA locations only) no key required interface is now complete and is the default for US locations. Open-Meteo remains the default for non-US locations.
 
-  - Open-Meteo free worldwide no key required interface is complete and is the default. Alerts are provided for US locations only.
+  - Open-Meteo free worldwide no key required interface is complete and is the default for non-US locations. Alerts are provided for US locations only.
 
   - The Weather Corporation default interface has been entirely re-written, now uses the more modern v3 API and no longer fetches Alerts from the US National Weather Service. 
 
@@ -44,6 +46,8 @@ Original fork from: [GitHub - qconrad/intellistar-emulator: A web application th
 This project was requested by my son Matthew, and is dedicated to him. May his love for all things weather and the Weather Channel never diminish.
 
 #### Release Summary
+
+Version 2.3.0 - Formal release of the XWeather weather provider interface. This provider requires an API key but offers a free tier that is large enough to suit most users' needs. With this release, nws is the default for US locations and xweather is the default for non-us locations. This is to provide some real-world testing of these providers on the github.io live demonstration deployment.
 
 Version 2.2.1 - Enhanced looping to expose looping functionality in the UI and added loop=nnn to the url line as well. Looping can now be configured with a delay time in seconds between sucessive runs.
 

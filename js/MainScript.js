@@ -3,7 +3,7 @@
 // for my son Matthew, who loves the weather on the 8's.
 
 // Handle application versioning.
-const webAppVersion = "2.2.1";
+const webAppVersion = "2.3.0";
 
 // import the InformationSetting functions.
 import {
