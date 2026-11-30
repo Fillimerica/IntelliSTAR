@@ -122,7 +122,6 @@ export async function fetchCurrentWeather(){
       allDataReceived=false;
       break;
   }
-  console.log("After getWeatherTWC function call");
 
   // Only proceed if requests completed successfully.
   if (!allDataReceived) { return false }

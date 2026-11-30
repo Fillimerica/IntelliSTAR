@@ -107,7 +107,11 @@ export function setForecast(){
     var icon = new Image();
     icon.style.width = '100%';
     icon.style.height = '100%';
-    icon.src = 'assets/icons/conditions/' + Weather.forecastIcon[i] +'.svg';
+    // TF 11/2026 If night is the 1st forecast period, element 0 will be undefined, 
+    // don't set an invalid icon source.
+    if (Weather.forecastIcon[i] != undefined) {
+      icon.src = 'assets/icons/conditions/' + Weather.forecastIcon[i] +'.svg';
+    }
     forecastIconElement[i].innerHTML = '';
     forecastIconElement[i].appendChild(icon);
   }
